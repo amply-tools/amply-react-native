@@ -137,6 +137,17 @@ namespace JS {
                    reject:(RCTPromiseRejectBlock)reject;
 - (void)removeCustomProperty:(NSString *)key;
 - (void)clearCustomProperties;
+- (NSDictionary *)configsGet:(NSString *)path;
+- (NSNumber *)configsHas:(NSString *)path;
+- (NSString *)configsGetString:(NSString *)path
+                  defaultValue:(NSString *)defaultValue;
+- (NSNumber *)configsGetNumber:(NSString *)path
+                  defaultValue:(double)defaultValue;
+- (NSNumber *)configsGetBool:(NSString *)path
+                defaultValue:(BOOL)defaultValue;
+- (NSArray<NSString *> *)configsKeys;
+- (NSDictionary *)configsRevision:(NSString *)key;
+- (NSNumber *)configsIsPreview:(NSString *)key;
 - (void)addListener:(NSString *)eventName;
 - (void)removeListeners:(double)count;
 
@@ -151,6 +162,7 @@ facebook::react::EventEmitterCallback _eventEmitterCallback;
 - (void)emitOnSystemEvent:(NSDictionary *)value;
 - (void)emitOnDeepLink:(NSDictionary *)value;
 - (void)emitOnCampaignPresent:(NSDictionary *)value;
+- (void)emitOnConfigsUpdated:(NSDictionary *)value;
 @end
 
 namespace facebook::react {

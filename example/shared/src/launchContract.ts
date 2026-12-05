@@ -1,8 +1,9 @@
 /**
  * The launch contract — SAMPLE_APP_SPEC.md §7.
  *
- * Two instructions, both **inert when absent**: `amplySnapshot=<screen-id>` navigates straight to
- * a named screen, `amplySeed=1` replaces sample state with a fixed script of real SDK calls. The
+ * Three instructions, all **inert when absent**: `amplySnapshot=<screen-id>` navigates straight to
+ * a named screen, `amplySeed=1` replaces sample state with a fixed script of real SDK calls, and
+ * `amplyConfigPaths=<a,b>` pre-fills (and persists) the Configs card's path probe. The
  * readiness marker `amply.snapshot.ready` goes up once the target screen has settled, so a
  * harness can poll instead of sleeping and hoping.
  *
@@ -23,6 +24,8 @@
 
 export const SNAPSHOT_KEY = 'amplySnapshot';
 export const SEED_KEY = 'amplySeed';
+/** Pre-fills (and persists) the Configs card's path probe, SAMPLE_APP_SPEC.md §3.2. */
+export const CONFIG_PATHS_KEY = 'amplyConfigPaths';
 export const READY_MARKER = 'amply.snapshot.ready';
 
 /** The five tabs the sample's shell is made of. Tab order carries the section ordering. */
@@ -44,8 +47,8 @@ export type SnapshotTarget = {
   tab: TabId;
   /** Selects `@custom` in the dataset picker. */
   dataset?: 'custom';
-  /** Scrolls the custom-properties block to the top of the Inspect tab. */
-  scrollTo?: 'properties';
+  /** Scrolls the named block (custom properties, configs) to the top of the Inspect tab. */
+  scrollTo?: 'properties' | 'configs';
   /** Selects a log filter chip. `all` is the default and is still stated, not assumed. */
   filter?: 'all' | 'event';
   /** Delivers the deeplink fixture so §4's panel is populated. */
@@ -58,6 +61,7 @@ export const SNAPSHOT_TARGETS = {
   campaigns: {tab: 'campaigns', deeplinkFixture: true},
   'inspect.datasets.custom': {tab: 'inspect', dataset: 'custom'},
   'inspect.properties': {tab: 'inspect', scrollTo: 'properties'},
+  'inspect.configs': {tab: 'inspect', scrollTo: 'configs'},
   log: {tab: 'log', filter: 'all'},
   'log.filtered.event': {tab: 'log', filter: 'event'},
 } as const satisfies Record<string, SnapshotTarget>;
@@ -126,6 +130,18 @@ export function readSnapshotRequest(url: string | null | undefined): SnapshotReq
   }
   const seedRaw = (params[SEED_KEY] ?? '').toLowerCase();
   return {screen, seed: seedRaw === '1' || seedRaw === 'true' || seedRaw === 'yes'};
+}
+
+/**
+ * The `amplyConfigPaths` value an arriving URL carries, or null — inert when absent, like the other
+ * two instructions. It does not need `amplySnapshot`: pre-filling the probe is not a screenshot.
+ */
+export function readConfigPaths(url: string | null | undefined): string | null {
+  if (!url) {
+    return null;
+  }
+  const value = parseQuery(url)[CONFIG_PATHS_KEY];
+  return typeof value === 'string' && value.trim().length > 0 ? value : null;
 }
 
 /**

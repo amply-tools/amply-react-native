@@ -19,6 +19,8 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableMap;
+import com.facebook.react.bridge.WritableArray;
+import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.turbomodule.core.interfaces.TurboModule;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -45,6 +47,10 @@ public abstract class NativeAmplyModuleSpec extends ReactContextBaseJavaModule i
 
   protected final void emitOnCampaignPresent(ReadableMap value) {
     mEventEmitterCallback.invoke("onCampaignPresent", value);
+  }
+
+  protected final void emitOnConfigsUpdated(ReadableMap value) {
+    mEventEmitterCallback.invoke("onConfigsUpdated", value);
   }
 
   @ReactMethod
@@ -138,6 +144,38 @@ public abstract class NativeAmplyModuleSpec extends ReactContextBaseJavaModule i
   @ReactMethod
   @DoNotStrip
   public abstract void clearCustomProperties();
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract WritableMap configsGet(String path);
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract boolean configsHas(String path);
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract String configsGetString(String path, String defaultValue);
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract double configsGetNumber(String path, double defaultValue);
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract boolean configsGetBool(String path, boolean defaultValue);
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract WritableArray configsKeys();
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract WritableMap configsRevision(String key);
+
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract boolean configsIsPreview(String key);
 
   @ReactMethod
   @DoNotStrip

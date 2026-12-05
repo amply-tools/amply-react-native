@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 import {Linking, LogBox} from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Amply from '@amplytools/react-native-amply-sdk';
+import Amply, {configs} from '@amplytools/react-native-amply-sdk';
 import type {EventRecord} from '@amplytools/react-native-amply-sdk';
 
 import sdkPackage from '../../../package.json';
@@ -51,6 +51,7 @@ import type {CampaignRef} from './gateDemo';
 import {
   READINESS_DEADLINE_MS,
   SEED_READY_DEADLINE_MS,
+  readConfigPaths,
   readSnapshotRequest,
   targetFor,
   type SnapshotRequest,
@@ -84,6 +85,14 @@ export type SampleTargetConfig = {
 /** The SDK status the §1 chip renders. Four states, never a free-text sentence. */
 export type SdkStatus = 'ready' | 'initializing' | 'not-initialized' | 'failed';
 
+/** The last call of the SDK's configs listener: which keys changed, and when it arrived. */
+export type ConfigsUpdate = {
+  keys: readonly string[];
+  atMs: number;
+  /** How many times the listener has fired since launch. */
+  count: number;
+};
+
 export type DeepLinkRecord = {
   url: string;
   info: JsonMap;
@@ -109,6 +118,7 @@ if (__DEV__) {
 const SEED_LAST_SEEN_AGO_MS = 3 * 24 * 60 * 60 * 1000;
 
 const AUTO_INIT_KEY = 'amply:autoInitialize';
+const CONFIG_PATHS_STORAGE_KEY = 'amply:configProbePaths';
 const INITIALIZATION_DEADLINE_MS = 10_000;
 
 export type SampleContextValue = {
@@ -142,6 +152,16 @@ export type SampleContextValue = {
   lastDeepLink: DeepLinkRecord | null;
   lastMatchedEvent: RecentEvent | null;
   customPropertiesVersion: number;
+  /** Null until the configs listener first fires; the Configs card re-reads on every change. */
+  configsUpdate: ConfigsUpdate | null;
+  /**
+   * The project revision from the last `ConfigsUpdated` system event. Not on the facade, and a
+   * cache install at launch emits no `ConfigsUpdated`, so it is null until a network copy lands.
+   */
+  configsProjectRevision: number | null;
+  /** The Configs card's path probe, comma-separated and persisted (SAMPLE_APP_SPEC.md §3.2). */
+  configPaths: string;
+  setConfigPaths: (value: string) => void;
 
   gates: GateApi;
   snapshotRequest: SnapshotRequest | null;
@@ -203,6 +223,9 @@ export function AmplySampleProvider({
   const [lastDeepLink, setLastDeepLink] = useState<DeepLinkRecord | null>(null);
   const [lastMatchedEvent, setLastMatchedEvent] = useState<RecentEvent | null>(null);
   const [customPropertiesVersion, setCustomPropertiesVersion] = useState(0);
+  const [configsUpdate, setConfigsUpdate] = useState<ConfigsUpdate | null>(null);
+  const [configsProjectRevision, setConfigsProjectRevision] = useState<number | null>(null);
+  const [configPaths, setConfigPathsState] = useState('');
   const [autoInitialize, setAutoInitializeState] = useState(true);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [logLevel, setLogLevel] = useState('—');
@@ -429,6 +452,9 @@ export function AmplySampleProvider({
         setStatus('ready');
         setLogLevel(safeLogLevel());
       }
+      if (event.name === 'ConfigsUpdated' && typeof properties.revision === 'number') {
+        setConfigsProjectRevision(properties.revision);
+      }
       if (event.name === 'CustomPropertyChanged') {
         setCustomPropertiesVersion(version => version + 1);
       }
@@ -498,6 +524,39 @@ export function AmplySampleProvider({
       unsubscribe?.();
     };
   }, [appendLog]);
+
+  // ── Configs → the Configs card on Inspect ───────────────────────────────────────────────────
+  // Added at mount, before the auto-initialise effect can run: the cached copy is installed at
+  // start, and a listener added after it would read the values without ever being told.
+  useEffect(() => {
+    const subscription = configs.addListener(keys => {
+      const atMs = Date.now();
+      setConfigsUpdate(previous => ({keys, atMs, count: (previous?.count ?? 0) + 1}));
+      appendLog({
+        kind: 'sdk',
+        name: 'configs.onConfigsUpdated',
+        params: [{key: 'keys', value: keys.join(', ')}],
+        payload: {keys},
+      });
+    });
+    return () => subscription.remove();
+  }, [appendLog]);
+
+  // Persisted, so a relaunch — the offline-cache check — probes the same paths without retyping.
+  useEffect(() => {
+    AsyncStorage.getItem(CONFIG_PATHS_STORAGE_KEY)
+      .then(stored => {
+        if (stored !== null) {
+          setConfigPathsState(previous => (previous === '' ? stored : previous));
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const setConfigPaths = useCallback((value: string) => {
+    setConfigPathsState(value);
+    void AsyncStorage.setItem(CONFIG_PATHS_STORAGE_KEY, value).catch(() => undefined);
+  }, []);
 
   // ── The SDK's deep link listener → §4 Deeplink ─────────────────────────────────────────────
   const handleDeepLink = useCallback(
@@ -649,6 +708,10 @@ export function AmplySampleProvider({
       if (forwardLinksToAmply && Amply.handleUrl(url)) {
         return;
       }
+      const paths = readConfigPaths(url);
+      if (paths !== null) {
+        setConfigPaths(paths);
+      }
       const request = readSnapshotRequest(url);
       if (!request || requestRef.current) {
         return;
@@ -672,7 +735,7 @@ export function AmplySampleProvider({
     const subscription = Linking.addEventListener('url', ({url}) => consume(url));
     void Linking.getInitialURL().then(consume);
     return () => subscription.remove();
-  }, [appendLog, initialize, forwardLinksToAmply]);
+  }, [appendLog, initialize, forwardLinksToAmply, setConfigPaths]);
 
   /**
    * SAMPLE_APP_SPEC.md §7.2. REPLACES sample state rather than appending to it, so a second run
@@ -824,6 +887,10 @@ export function AmplySampleProvider({
       lastDeepLink,
       lastMatchedEvent,
       customPropertiesVersion,
+      configsUpdate,
+      configsProjectRevision,
+      configPaths,
+      setConfigPaths,
       gates,
       snapshotRequest,
       isSnapshotReady,
@@ -845,6 +912,10 @@ export function AmplySampleProvider({
       campaigns,
       clearCustomProperties,
       config,
+      configsUpdate,
+      configsProjectRevision,
+      configPaths,
+      setConfigPaths,
       customPropertiesVersion,
       gates,
       initialize,

@@ -39,10 +39,12 @@ require_token "$IOS_BRIDGE" "logListenerToken"          "log listener"
 require_token "$IOS_BRIDGE" "systemEventsListenerToken" "system events"
 require_token "$IOS_BRIDGE" "deepLinkListenerToken"     "deeplink"
 require_token "$IOS_BRIDGE" "gateTokens"                "gates"
+require_token "$IOS_BRIDGE" "configsListenerToken"      "configs listener"
 require_withdrawal "$IOS_BRIDGE" "clearListenerToken:"              "log listener"
 require_withdrawal "$IOS_BRIDGE" "clearSystemEventsListenerToken:"  "system events"
 require_withdrawal "$IOS_BRIDGE" "removeDeepLinkListenerToken:"     "deeplink"
 require_withdrawal "$IOS_BRIDGE" "unregisterGateToken:"             "gates"
+require_withdrawal "$IOS_BRIDGE" "removeListenerToken:"             "configs listener"
 
 # The join. Withdrawal alone leaves a call already in flight writing into a destroyed JSI object,
 # so -invalidate must take the same lock every emit holds.
@@ -53,10 +55,12 @@ require_token "$ANDROID_BRIDGE" "logListenerToken"   "log listener"
 require_token "$ANDROID_BRIDGE" "systemEventsToken"  "system events"
 require_token "$ANDROID_BRIDGE" "deepLinkToken"      "deeplink"
 require_token "$ANDROID_BRIDGE" "gateTokens"         "gates"
+require_token "$ANDROID_BRIDGE" "configsListenerToken" "configs listener"
 require_withdrawal "$ANDROID_BRIDGE" "Logger.clearListener"       "log listener"
 require_withdrawal "$ANDROID_BRIDGE" "clearSystemEventsListener"  "system events"
 require_withdrawal "$ANDROID_BRIDGE" "removeDeepLinkListener"     "deeplink"
 require_withdrawal "$ANDROID_BRIDGE" "unregisterGate"             "gates"
+require_withdrawal "$ANDROID_BRIDGE" "configs.removeListener"     "configs listener"
 
 if [ "$failed" -eq 0 ]; then
   echo "check-seam-tokens: OK — every seam stores a token and is withdrawn on both bridges."

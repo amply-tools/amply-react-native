@@ -27,6 +27,10 @@
 {
   _eventEmitterCallback("onCampaignPresent", value);
 }
+- (void)emitOnConfigsUpdated:(NSDictionary *)value
+{
+  _eventEmitterCallback("onConfigsUpdated", value);
+}
 
 - (void)setEventEmitterCallback:(EventEmitterCallbackWrapper *)eventEmitterCallbackWrapper
 {
@@ -146,6 +150,38 @@ namespace facebook::react {
       return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, VoidKind, "clearCustomProperties", @selector(clearCustomProperties), args, count);
     }
 
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsGet(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, ObjectKind, "configsGet", @selector(configsGet:), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsHas(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, BooleanKind, "configsHas", @selector(configsHas:), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsGetString(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, StringKind, "configsGetString", @selector(configsGetString:defaultValue:), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsGetNumber(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, NumberKind, "configsGetNumber", @selector(configsGetNumber:defaultValue:), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsGetBool(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, BooleanKind, "configsGetBool", @selector(configsGetBool:defaultValue:), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsKeys(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, ArrayKind, "configsKeys", @selector(configsKeys), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsRevision(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, ObjectKind, "configsRevision", @selector(configsRevision:), args, count);
+    }
+
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsIsPreview(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, BooleanKind, "configsIsPreview", @selector(configsIsPreview:), args, count);
+    }
+
     static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_addListener(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
       return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, VoidKind, "addListener", @selector(addListener:), args, count);
     }
@@ -226,6 +262,30 @@ namespace facebook::react {
         methodMap_["clearCustomProperties"] = MethodMetadata {0, __hostFunction_NativeAmplyModuleSpecJSI_clearCustomProperties};
         
         
+        methodMap_["configsGet"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsGet};
+        
+        
+        methodMap_["configsHas"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsHas};
+        
+        
+        methodMap_["configsGetString"] = MethodMetadata {2, __hostFunction_NativeAmplyModuleSpecJSI_configsGetString};
+        
+        
+        methodMap_["configsGetNumber"] = MethodMetadata {2, __hostFunction_NativeAmplyModuleSpecJSI_configsGetNumber};
+        
+        
+        methodMap_["configsGetBool"] = MethodMetadata {2, __hostFunction_NativeAmplyModuleSpecJSI_configsGetBool};
+        
+        
+        methodMap_["configsKeys"] = MethodMetadata {0, __hostFunction_NativeAmplyModuleSpecJSI_configsKeys};
+        
+        
+        methodMap_["configsRevision"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsRevision};
+        
+        
+        methodMap_["configsIsPreview"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsIsPreview};
+        
+        
         methodMap_["addListener"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_addListener};
         
         
@@ -234,6 +294,7 @@ namespace facebook::react {
         eventEmitterMap_["onSystemEvent"] = std::make_shared<AsyncEventEmitter<id>>();
         eventEmitterMap_["onDeepLink"] = std::make_shared<AsyncEventEmitter<id>>();
         eventEmitterMap_["onCampaignPresent"] = std::make_shared<AsyncEventEmitter<id>>();
+        eventEmitterMap_["onConfigsUpdated"] = std::make_shared<AsyncEventEmitter<id>>();
         setEventEmitterCallback([&](const std::string &name, id value) {
           static_cast<AsyncEventEmitter<id> &>(*eventEmitterMap_[name]).emit(value);
         });

@@ -14,6 +14,7 @@ React Native TurboModule bridge for the Amply SDK. Enables event tracking, deepl
 | Custom properties | ✅ | Android, iOS |
 | User identification | ✅ | Android, iOS |
 | Last campaign touch (attribution in your analytics) | ✅ | Android, iOS |
+| Configs (JSON values published in Amply) | ✅ | Android, iOS |
 
 ## Requirements
 
@@ -132,6 +133,38 @@ export function redirectSystemPath({path}: {path: string; initial: boolean}) {
   return path;
 }
 ```
+
+### Configs
+
+Configs are named JSON values you publish in Amply; every install receives them. Reads are
+synchronous and never throw. Until the first copy lands (the cached one at start, then the network
+one at every session start), and before `initialize`, a read answers "absent": `null`, `false` or
+your default.
+
+```typescript
+import {configs} from '@amplytools/react-native-amply-sdk';
+
+// Add the listener first, so no change slips between it and the first read.
+const subscription = configs.addListener(changedKeys => {
+  if (changedKeys.includes('paywall')) {
+    render(configs.getString('paywall.title', 'Go Pro'));
+  }
+});
+render(configs.getString('paywall.title', 'Go Pro'));
+
+configs.get('paywall.items.0'); // any JSON value, or null when absent
+configs.getNumber('paywall.trialDays', 7);
+configs.getBool('paywall.enabled', false); // never converts: the string "true" is not a boolean
+configs.has('paywall.legacy'); // true for an explicit JSON null too
+configs.keys(); // every config on this device
+configs.revision('paywall'); // published revision installed here, or null
+configs.isPreview('paywall'); // a draft opened from a "Test on device" link is shown
+
+subscription.remove();
+```
+
+A path is the config key, then `.`-separated steps: a member name on an object, an index on an
+array. Every install can read configs: never put passwords or API secrets in them.
 
 ### About the keys
 

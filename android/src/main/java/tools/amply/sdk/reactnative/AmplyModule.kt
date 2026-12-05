@@ -45,6 +45,7 @@ class AmplyModule(reactContext: ReactApplicationContext) :
   private var systemEventsJob: Job? = null
   private var logEventsJob: Job? = null
   private var campaignPresenterJob: Job? = null
+  private var configsUpdatesJob: Job? = null
 
   override fun getName(): String = NAME
 
@@ -67,6 +68,7 @@ class AmplyModule(reactContext: ReactApplicationContext) :
         client.initialize(options)
         ensureSystemEventCollection()
         ensureLogEventCollection()
+        ensureConfigsUpdatesCollection()
 
         promise.resolve(null)
       } catch (throwable: Throwable) {
@@ -295,6 +297,35 @@ class AmplyModule(reactContext: ReactApplicationContext) :
     client.clearCustomProperties()
   }
 
+  // ---- configs: synchronous reads; "absent" (empty map, false, the default) before init ----
+
+  // A value travels as {value}: a sync method cannot return an arbitrary JSON value. Absent is {}.
+  // JSON null and absent both read as null in JS, so one read of the snapshot is enough.
+  override fun configsGet(path: String): WritableMap = Arguments.createMap().also { map ->
+    client.configsOrNull()?.get(path)?.let { map.putDynamic("value", it) }
+  }
+
+  override fun configsHas(path: String): Boolean = client.configsOrNull()?.has(path) ?: false
+
+  override fun configsGetString(path: String, defaultValue: String): String =
+    client.configsOrNull()?.getString(path, defaultValue) ?: defaultValue
+
+  override fun configsGetNumber(path: String, defaultValue: Double): Double =
+    client.configsOrNull()?.getNumber(path, defaultValue) ?: defaultValue
+
+  override fun configsGetBool(path: String, defaultValue: Boolean): Boolean =
+    client.configsOrNull()?.getBool(path, defaultValue) ?: defaultValue
+
+  override fun configsKeys(): WritableArray = Arguments.createArray().also { array ->
+    client.configsOrNull()?.keys()?.forEach { array.pushString(it) }
+  }
+
+  override fun configsRevision(key: String): WritableMap = Arguments.createMap().also { map ->
+    client.configsOrNull()?.revision(key)?.let { map.putInt("value", it) }
+  }
+
+  override fun configsIsPreview(key: String): Boolean = client.configsOrNull()?.isPreview(key) ?: false
+
   override fun addListener(eventName: String) {
     // Required by RN EventEmitter contracts. The native TurboModule infrastructure
     // handles the actual listener bookkeeping through the C++ event emitter.
@@ -326,6 +357,8 @@ class AmplyModule(reactContext: ReactApplicationContext) :
     logEventsJob = null
     campaignPresenterJob?.cancel()
     campaignPresenterJob = null
+    configsUpdatesJob?.cancel()
+    configsUpdatesJob = null
     lastEmittedDeepLinkId = null
     client.shutdown()
   }
@@ -382,6 +415,20 @@ class AmplyModule(reactContext: ReactApplicationContext) :
         }
       }
       client.registerSystemEventListener()
+    }
+  }
+
+  private fun ensureConfigsUpdatesCollection() {
+    if (configsUpdatesJob == null) {
+      configsUpdatesJob = scope.launch {
+        client.configsUpdates.collect { keys ->
+          val payload = Arguments.createMap().apply {
+            putArray("keys", Arguments.createArray().also { array -> keys.forEach { array.pushString(it) } })
+          }
+          // emitOnConfigsUpdated comes from NativeAmplyModuleSpec (codegen).
+          emitOnConfigsUpdated(payload)
+        }
+      }
     }
   }
 

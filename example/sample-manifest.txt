@@ -28,7 +28,7 @@
 # Columns: x = required on that platform · - = not applicable, reason in the note.
 # The prose that defines what each control DOES is samples/SAMPLE_APP_SPEC.md.
 #
-# revision: 5
+# revision: 6
 
 # id                                 | android | ios | rn | note
 
@@ -89,11 +89,18 @@ amply.inspect.props.key              | x | x | x | prefix: amply.inspect.props.k
 amply.inspect.props.value            | x | x | x | prefix: amply.inspect.props.value.<index>
 amply.inspect.props.type             | x | x | x | prefix: ...type.<index> — string | number | boolean | datetime
 amply.inspect.props.clear            | x | x | x |
+amply.inspect.configs.list           | x | x | x | spec 3.2: configs.keys() rows — key · type · value · rev N · PREVIEW
+amply.inspect.configs.row            | x | x | x | prefix: amply.inspect.configs.row.<key>
+amply.inspect.configs.preview        | x | x | x | rendered only while a key is in preview; the SDK has no end-preview call, the line says restart
+amply.inspect.configs.updated        | x | x | x | live indicator from ConfigsListener + project revision from ConfigsUpdated
+amply.inspect.configs.path           | x | x | x | comma-separated paths for the getter probe, persisted
+amply.inspect.configs.probe          | x | x | x | get · has · getString · getNumber · getBool per path
 
 # --- Deterministic screenshots (SAMPLE_APP_SPEC.md §7) --------------------------
 amply.snapshot.ready                 | x | x | x | marker set on the root view once the -amplySnapshot target screen is rendered and settled
 amplySnapshot                        | x | x | x | launcharg: navigate straight to <screen-id>, no animation, no tap; inert when absent
 amplySeed                            | x | x | x | launcharg: replace sample state with the fixed seed script; inert when absent
+amplyConfigPaths                     | x | x | x | launcharg: pre-fill (and persist) the configs path probe; inert when absent
 
 # --- Retired -------------------------------------------------------------------
 # Ids that were required once and must NOT come back. A checker that only asks

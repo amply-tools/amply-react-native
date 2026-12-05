@@ -26,6 +26,7 @@ import {
   type ParamType,
 } from '../ui/ParameterBuilder';
 import {useSectionScroll, useSnapshotTab} from './useSnapshotTab';
+import {ConfigsCard} from './ConfigsCard';
 
 /** The SDK applies a property change asynchronously; read it back once it has landed. */
 const READBACK_DELAY_MS = 300;
@@ -41,7 +42,10 @@ const READBACK_DELAY_MS = 300;
 export function InspectScreen(): React.JSX.Element {
   const sample = useSample();
   const {isTarget, target, reportFocus} = useSnapshotTab('inspect');
-  const scroll = useSectionScroll(target?.scrollTo === 'properties' ? 'props' : null, isTarget);
+  const scroll = useSectionScroll(
+    target?.scrollTo === 'properties' ? 'props' : (target?.scrollTo ?? null),
+    isTarget,
+  );
 
   const [dataset, setDataset] = useState<DataSetOptionId>('device');
   const [triggerEvent, setTriggerEvent] = useState('CheckOffers');
@@ -411,6 +415,8 @@ export function InspectScreen(): React.JSX.Element {
             </Text>
           ) : null}
         </Card>
+
+        <ConfigsCard onLayout={scroll.registerSection('configs', true)} />
 
         <View style={{height: scroll.bottomInset}} />
       </ScrollView>

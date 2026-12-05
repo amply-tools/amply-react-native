@@ -7,6 +7,9 @@ import {assertValidWithinMs, toCampaignTouch} from './campaignTouch';
 import type {CampaignTouch} from './campaignTouch';
 export type {CampaignTouch, CampaignTouchKind} from './campaignTouch';
 import {emitSdkSignal} from './sdkSignals';
+import {configs} from './configs';
+export {configs} from './configs';
+export type {ConfigValue, ConfigsListener, ConfigsSubscription} from './configs';
 import type {
   CampaignResult,
   GateDecision,
@@ -1002,4 +1005,5 @@ export default {
   addToCustomPropertySet,
   removeFromCustomPropertySet,
   systemEvents,
+  configs,
 };

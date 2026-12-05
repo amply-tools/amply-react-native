@@ -37,6 +37,8 @@ import tools.amply.sdk.core.GateDecision as KmpGateDecision
 import tools.amply.sdk.core.ProceedReason as KmpProceedReason
 import tools.amply.sdk.config.AmplyConfig
 import tools.amply.sdk.config.amplyConfig
+import tools.amply.sdk.configs.AmplyConfigs
+import tools.amply.sdk.configs.ConfigsListener
 import tools.amply.sdk.core.AmplySDKInterface
 import tools.amply.sdk.events.EventInterface
 import tools.amply.sdk.events.SystemEventsListener
@@ -73,6 +75,7 @@ class DefaultAmplyClient(
   private val logListenerToken = AtomicReference<ListenerToken?>(null)
   private val systemEventsToken = AtomicReference<ListenerToken?>(null)
   private val deepLinkToken = AtomicReference<ListenerToken?>(null)
+  private val configsListenerToken = AtomicReference<ListenerToken?>(null)
   // Keyed by baseUrl: withdrawal names a URL, not a token, and at most one gate per URL may
   // be registered — the JS side evicts before it registers again.
   private val gateTokensByBaseUrl = java.util.concurrent.ConcurrentHashMap<String, ListenerToken>()
@@ -99,6 +102,14 @@ class DefaultAmplyClient(
     extraBufferCapacity = 16,
   )
   override val campaignPresents: SharedFlow<CampaignPresentPayload> = _campaignPresents.asSharedFlow()
+
+  // Replayed so the changes between registration (inside initialize) and the module starting to
+  // collect (right after it) are not lost: the cached copy is installed at start.
+  private val _configsUpdates = MutableSharedFlow<List<String>>(
+    replay = 16,
+    extraBufferCapacity = 64,
+  )
+  override val configsUpdates: SharedFlow<List<String>> = _configsUpdates.asSharedFlow()
 
   override suspend fun initialize(options: AmplyInitializationOptions) {
     var createdInstance = false
@@ -142,6 +153,7 @@ class DefaultAmplyClient(
         }
 
         ensureSystemEventsListener(instance)
+        ensureConfigsListener(instance)
 
         // Drain buffered property operations under propertyLock
         synchronized(propertyLock) {
@@ -169,6 +181,8 @@ class DefaultAmplyClient(
   }
 
   override fun isInitialized(): Boolean = amplyInstance != null
+
+  override fun configsOrNull(): AmplyConfigs? = amplyInstance?.configs
 
   override suspend fun track(name: String, properties: Map<String, Any?>?) {
     val instance = requireInstance()
@@ -566,6 +580,7 @@ class DefaultAmplyClient(
     if (instance != null) {
       systemEventsToken.getAndSet(null)?.let { instance.clearSystemEventsListener(it) }
       deepLinkToken.getAndSet(null)?.let { instance.removeDeepLinkListener(it) }
+      configsListenerToken.getAndSet(null)?.let { instance.configs.removeListener(it) }
       gateTokensByBaseUrl.values.forEach { instance.unregisterGate(it) }
     }
     gateTokensByBaseUrl.clear()
@@ -595,6 +610,7 @@ class DefaultAmplyClient(
     }
     _deepLinkEvents.resetReplayCache()
     _systemEvents.resetReplayCache()
+    _configsUpdates.resetReplayCache()
   }
 
   private fun requireInstance(): Amply {
@@ -690,6 +706,19 @@ class DefaultAmplyClient(
             "AmplyReactNative",
             "Dropping system event due to backpressure name=${event.name}"
           )
+        }
+      }
+    }))
+  }
+
+  private fun ensureConfigsListener(instance: Amply) {
+    if (configsListenerToken.get() != null) {
+      return
+    }
+    configsListenerToken.set(instance.configs.addListener(object : ConfigsListener {
+      override fun onConfigsUpdated(keys: List<String>) {
+        if (!_configsUpdates.tryEmit(keys.toList())) {
+          android.util.Log.w("AmplyReactNative", "Dropping configs update due to backpressure keys=$keys")
         }
       }
     }))

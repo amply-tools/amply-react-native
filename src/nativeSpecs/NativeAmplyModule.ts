@@ -183,6 +183,11 @@ export type CampaignPresentEvent = {
   mediationId: string;
 };
 
+/** Which configs changed: the cached copy installed at start, a new copy from the network, or a preview. */
+export type ConfigsUpdatedEvent = {
+  keys: string[];
+};
+
 export interface Spec extends TurboModule {
   initialize(config: AmplyInitializationConfig): Promise<void>;
   isInitialized(): boolean;
@@ -302,9 +307,24 @@ export interface Spec extends TurboModule {
    * Remove all custom properties.
    */
   clearCustomProperties(): void;
+  /**
+   * Configs reads. All synchronous and answering "absent" (empty map, false, the default) before
+   * initialization. A value travels wrapped as `{value}` because a sync method cannot return an
+   * arbitrary JSON value; an absent one is `{}`.
+   */
+  configsGet(path: string): JsonMap;
+  configsHas(path: string): boolean;
+  configsGetString(path: string, defaultValue: string): string;
+  configsGetNumber(path: string, defaultValue: number): number;
+  configsGetBool(path: string, defaultValue: boolean): boolean;
+  configsKeys(): string[];
+  /** `{value: revision}`, or `{}` when the key has none. */
+  configsRevision(key: string): JsonMap;
+  configsIsPreview(key: string): boolean;
   readonly onSystemEvent: EventEmitter<SystemEventPayload>;
   readonly onDeepLink: EventEmitter<DeepLinkEvent>;
   readonly onCampaignPresent: EventEmitter<CampaignPresentEvent>;
+  readonly onConfigsUpdated: EventEmitter<ConfigsUpdatedEvent>;
   addListener(eventName: string): void;
   removeListeners(count: number): void;
 }

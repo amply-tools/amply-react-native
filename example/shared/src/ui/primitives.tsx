@@ -167,6 +167,7 @@ export function Field({
   testID,
   mono,
   style,
+  onCommit,
 }: {
   value: string;
   onChangeText: (value: string) => void;
@@ -174,6 +175,8 @@ export function Field({
   testID?: string;
   mono?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** Called when editing ends (return key or focus leaves), for fields committed as a whole. */
+  onCommit?: () => void;
 }): React.JSX.Element {
   return (
     <TextInput
@@ -183,6 +186,8 @@ export function Field({
       onChangeText={onChangeText}
       placeholder={placeholder}
       placeholderTextColor={Theme.tertiaryLabel}
+      onSubmitEditing={onCommit}
+      onEndEditing={onCommit}
       autoCapitalize="none"
       autoCorrect={false}
       style={[styles.field, mono ? {fontFamily: monoFamily, fontSize: 13} : null, style]}

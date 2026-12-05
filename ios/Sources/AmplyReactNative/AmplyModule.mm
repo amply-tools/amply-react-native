@@ -80,7 +80,7 @@ static ASDKCampaignResult* AmplyCampaignResultFromString(NSString *result) {
 // RCTInvalidating is load-bearing, not decoration: the SDK's Logger is a process-scoped Kotlin
 // object that holds this module STRONGLY, so -dealloc never runs while we are its listener.
 // Unregistering has to happen on bridge teardown or it never happens at all.
-@interface Amply : NativeAmplyModuleSpecBase <NativeAmplyModuleSpec, ASDKDeepLinkListener, ASDKSystemEventsListener, ASDKLogListener, RCTInvalidating>
+@interface Amply : NativeAmplyModuleSpecBase <NativeAmplyModuleSpec, ASDKDeepLinkListener, ASDKSystemEventsListener, ASDKLogListener, ASDKConfigsListener, RCTInvalidating>
 @property (nonatomic, strong) ASDKAmply *amplyInstance;
 @property (nonatomic, assign) BOOL deepLinkListenerRegistered;
 @property (nonatomic, assign) BOOL gateRegistered;
@@ -95,6 +95,12 @@ static ASDKCampaignResult* AmplyCampaignResultFromString(NSString *result) {
 @property (nonatomic, strong) ASDKListenerToken *logListenerToken;
 @property (nonatomic, strong) ASDKListenerToken *systemEventsListenerToken;
 @property (nonatomic, strong) ASDKListenerToken *deepLinkListenerToken;
+@property (nonatomic, strong) ASDKListenerToken *configsListenerToken;
+// The instance each of these two tokens was issued by. A token only withdraws from the instance
+// that issued it, and a second -initialize replaces amplyInstance, so withdrawal must go to the
+// owner rather than to whatever amplyInstance is now.
+@property (nonatomic, strong) ASDKAmply *systemEventsListenerOwner;
+@property (nonatomic, strong) ASDKAmply *configsListenerOwner;
 // Keyed by baseUrl, because withdrawal names a URL rather than a token, and because at most
 // one gate per URL may be registered — the JS side evicts before it registers again.
 @property (nonatomic, strong) NSMutableDictionary<NSString *, ASDKListenerToken *> *gateTokensByBaseUrl;
@@ -296,6 +302,10 @@ static BOOL AmplyIsBlank(NSString *value)
 
     // Register system events listener
     [self registerSystemEventsListenerInternal];
+
+    // Registered here rather than on the first JS subscription: the cached configs are installed
+    // at start, and a later registration would miss that change.
+    [self registerConfigsListenerInternal];
 
     // Register for app lifecycle notifications to manage session state
     [self registerLifecycleObservers];
@@ -1125,6 +1135,107 @@ static NSArray<NSString *> *AmplyStringItemsFromArray(id raw) {
   } named:@"clearCustomProperties" key:nil];
 }
 
+#pragma mark - Configs
+
+// Synchronous reads. Before initialize there is no instance, and every read answers "absent".
+// A value travels as {value}: a sync method cannot return an arbitrary JSON value. Absent is {}.
+// JSON null and absent both read as null in JS, so one read of the snapshot is enough.
+- (NSDictionary *)configsGet:(NSString *)path
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || path == nil) {
+    return @{};
+  }
+  id value = AmplyJSValueFromNative([instance.configs getPath:path]);
+  if (value == nil || value == (id)kCFNull) {
+    return @{};
+  }
+  return @{@"value": value};
+}
+
+- (NSNumber *)configsHas:(NSString *)path
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || path == nil) {
+    return @NO;
+  }
+  return @([instance.configs hasPath:path]);
+}
+
+- (NSString *)configsGetString:(NSString *)path defaultValue:(NSString *)defaultValue
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || path == nil || defaultValue == nil) {
+    return defaultValue ?: @"";
+  }
+  return [instance.configs getStringPath:path default:defaultValue];
+}
+
+- (NSNumber *)configsGetNumber:(NSString *)path defaultValue:(double)defaultValue
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || path == nil) {
+    return @(defaultValue);
+  }
+  return @([instance.configs getNumberPath:path default:defaultValue]);
+}
+
+- (NSNumber *)configsGetBool:(NSString *)path defaultValue:(BOOL)defaultValue
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || path == nil) {
+    return defaultValue ? @YES : @NO;
+  }
+  return [instance.configs getBoolPath:path default:defaultValue] ? @YES : @NO;
+}
+
+- (NSArray<NSString *> *)configsKeys
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil) {
+    return @[];
+  }
+  return [[instance.configs keys] copy] ?: @[];
+}
+
+- (NSDictionary *)configsRevision:(NSString *)key
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || key == nil) {
+    return @{};
+  }
+  ASDKInt *revision = [instance.configs revisionKey:key];
+  // Re-boxed as a plain NSNumber; the Kotlin box is a subclass React Native need not know.
+  return revision != nil ? @{@"value": @(revision.intValue)} : @{};
+}
+
+- (NSNumber *)configsIsPreview:(NSString *)key
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil || key == nil) {
+    return @NO;
+  }
+  return @([instance.configs isPreviewKey:key]);
+}
+
+#pragma mark - ASDKConfigsListener
+
+// Called on an SDK thread, like the other seams, and guarded by the same emit barrier.
+- (void)onConfigsUpdatedKeys:(NSArray<NSString *> *)keys
+{
+  NSDictionary *payload = @{@"keys": [keys copy] ?: @[]};
+
+  os_unfair_lock_lock(&_emitLock);
+  if (!_withdrawn) {
+    @try {
+      [self emitOnConfigsUpdated:payload];
+    } @catch (NSException *exception) {
+      RCTLogWarn(@"[AmplyReactNative] Dropped a configs update: %@", exception.reason);
+    }
+  }
+  os_unfair_lock_unlock(&_emitLock);
+}
+
 - (void)addListener:(NSString *)eventName
 {
   // Required by RN EventEmitter contracts.
@@ -1193,15 +1304,52 @@ static NSArray<NSString *> *AmplyStringItemsFromArray(id raw) {
 
 - (void)registerSystemEventsListenerInternal
 {
-  if (self.systemEventsListenerRegistered) {
-    return;
-  }
   if (!self.amplyInstance) {
     return;
   }
+  if (self.systemEventsListenerRegistered && self.systemEventsListenerOwner == self.amplyInstance) {
+    return;
+  }
+  // Registered on an earlier instance (a repeated -initialize): withdraw it there first.
+  [self withdrawSystemEventsListener];
   self.systemEventsListenerToken = [self.amplyInstance setSystemEventsListenerListener:self];
+  self.systemEventsListenerOwner = self.amplyInstance;
   self.systemEventsListenerRegistered = YES;
   RCTLogInfo(@"[AmplyReactNative] System events listener registered");
+}
+
+- (void)withdrawSystemEventsListener
+{
+  if (self.systemEventsListenerToken) {
+    [self.systemEventsListenerOwner clearSystemEventsListenerToken:self.systemEventsListenerToken];
+  }
+  self.systemEventsListenerToken = nil;
+  self.systemEventsListenerOwner = nil;
+  self.systemEventsListenerRegistered = NO;
+}
+
+- (void)registerConfigsListenerInternal
+{
+  if (!self.amplyInstance) {
+    return;
+  }
+  if (self.configsListenerToken != nil && self.configsListenerOwner == self.amplyInstance) {
+    return;
+  }
+  // Registered on an earlier instance (a repeated -initialize): withdraw it there first.
+  [self withdrawConfigsListener];
+  self.configsListenerToken = [self.amplyInstance.configs addListenerListener:self];
+  self.configsListenerOwner = self.amplyInstance;
+  RCTLogInfo(@"[AmplyReactNative] Configs listener registered");
+}
+
+- (void)withdrawConfigsListener
+{
+  if (self.configsListenerToken) {
+    [self.configsListenerOwner.configs removeListenerToken:self.configsListenerToken];
+  }
+  self.configsListenerToken = nil;
+  self.configsListenerOwner = nil;
 }
 
 #pragma mark - App Lifecycle Management
@@ -1275,14 +1423,12 @@ static NSArray<NSString *> *AmplyStringItemsFromArray(id raw) {
   // Every seam, not just the logger. The deeplink registration APPENDS, so leaving it behind does
   // not merely leak this module — every reload adds another dead listener and each future deeplink
   // is fanned out to all of them.
-  if (self.systemEventsListenerToken) {
-    [self.amplyInstance clearSystemEventsListenerToken:self.systemEventsListenerToken];
-    self.systemEventsListenerToken = nil;
-  }
+  [self withdrawSystemEventsListener];
   if (self.deepLinkListenerToken) {
     [self.amplyInstance removeDeepLinkListenerToken:self.deepLinkListenerToken];
     self.deepLinkListenerToken = nil;
   }
+  [self withdrawConfigsListener];
 
   // Gates too, which had no withdrawal at all before. The registry is process-scoped: a gate left
   // registered by a module that is going away parks the next gated call on that URL for the whole

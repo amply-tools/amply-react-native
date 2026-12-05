@@ -9,6 +9,7 @@ import tools.amply.sdk.reactnative.model.EventEnvelope
 import tools.amply.sdk.reactnative.model.LogLevel
 import tools.amply.sdk.reactnative.model.CampaignPresentPayload
 import kotlinx.coroutines.flow.SharedFlow
+import tools.amply.sdk.configs.AmplyConfigs
 
 interface AmplyClient {
   val deepLinkEvents: SharedFlow<DeepLinkPayload>
@@ -21,6 +22,12 @@ interface AmplyClient {
    * [resolveCampaign].
    */
   val campaignPresents: SharedFlow<CampaignPresentPayload>
+
+  /** The keys of the configs that changed, once per change. Listened to from initialization on. */
+  val configsUpdates: SharedFlow<List<String>>
+
+  /** The SDK's configs, or null before initialization (reads then answer "absent"). */
+  fun configsOrNull(): AmplyConfigs?
 
   suspend fun initialize(options: AmplyInitializationOptions)
 
