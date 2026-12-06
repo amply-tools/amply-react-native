@@ -167,6 +167,11 @@ static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsIsPre
   return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, BooleanKind, "configsIsPreview", "(Ljava/lang/String;)Z", args, count, cachedMethodId);
 }
 
+static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsDefaultsRevision(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+  static jmethodID cachedMethodId = nullptr;
+  return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, ObjectKind, "configsDefaultsRevision", "()Lcom/facebook/react/bridge/WritableMap;", args, count, cachedMethodId);
+}
+
 static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_addListener(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
   static jmethodID cachedMethodId = nullptr;
   return static_cast<JavaTurboModule &>(turboModule).invokeJavaMethod(rt, VoidKind, "addListener", "(Ljava/lang/String;)V", args, count, cachedMethodId);
@@ -210,6 +215,7 @@ NativeAmplyModuleSpecJSI::NativeAmplyModuleSpecJSI(const JavaTurboModule::InitPa
   methodMap_["configsKeys"] = MethodMetadata {0, __hostFunction_NativeAmplyModuleSpecJSI_configsKeys};
   methodMap_["configsRevision"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsRevision};
   methodMap_["configsIsPreview"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsIsPreview};
+  methodMap_["configsDefaultsRevision"] = MethodMetadata {0, __hostFunction_NativeAmplyModuleSpecJSI_configsDefaultsRevision};
   methodMap_["addListener"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_addListener};
   methodMap_["removeListeners"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_removeListeners};
   eventEmitterMap_["onSystemEvent"] = std::make_shared<AsyncEventEmitter<folly::dynamic>>();

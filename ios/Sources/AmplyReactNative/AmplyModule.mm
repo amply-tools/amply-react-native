@@ -1218,6 +1218,17 @@ static NSArray<NSString *> *AmplyStringItemsFromArray(id raw) {
   return @([instance.configs isPreviewKey:key]);
 }
 
+- (NSDictionary *)configsDefaultsRevision
+{
+  ASDKAmply *instance = self.amplyInstance;
+  if (instance == nil) {
+    return @{};
+  }
+  ASDKLong *revision = instance.configs.defaultsRevision;
+  // Re-boxed as a plain NSNumber, as in configsRevision.
+  return revision != nil ? @{@"value": @(revision.longLongValue)} : @{};
+}
+
 #pragma mark - ASDKConfigsListener
 
 // Called on an SDK thread, like the other seams, and guarded by the same emit barrier.

@@ -195,6 +195,29 @@ describe('configs.keys, revision, isPreview', () => {
   });
 });
 
+describe('configs.defaultsRevision', () => {
+  it('returns the revision of the built-in defaults this build carries', () => {
+    const configsDefaultsRevision = jest.fn(() => ({value: 7}));
+    const {configs} = loadWith({configsDefaultsRevision});
+
+    expect(configs.defaultsRevision()).toBe(7);
+    expect(configsDefaultsRevision).toHaveBeenCalledTimes(1);
+  });
+
+  it('is null when the build carries no defaults', () => {
+    expect(loadWith({configsDefaultsRevision: jest.fn(() => ({}))}).configs.defaultsRevision()).toBeNull();
+  });
+
+  it('is null when native throws, is missing, or answers with something else', () => {
+    expect(loadWith({configsDefaultsRevision: throwing()}).configs.defaultsRevision()).toBeNull();
+    expect(loadWith({}).configs.defaultsRevision()).toBeNull();
+    expect(loadWith({configsDefaultsRevision: jest.fn(() => null)}).configs.defaultsRevision()).toBeNull();
+    expect(
+      loadWith({configsDefaultsRevision: jest.fn(() => ({value: '7'}))}).configs.defaultsRevision(),
+    ).toBeNull();
+  });
+});
+
 describe('configs.addListener', () => {
   function withEmitter() {
     const listeners = new Set<(event: unknown) => void>();

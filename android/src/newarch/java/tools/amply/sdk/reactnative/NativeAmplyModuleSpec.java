@@ -177,6 +177,10 @@ public abstract class NativeAmplyModuleSpec extends ReactContextBaseJavaModule i
   @DoNotStrip
   public abstract boolean configsIsPreview(String key);
 
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  @DoNotStrip
+  public abstract WritableMap configsDefaultsRevision();
+
   @ReactMethod
   @DoNotStrip
   public abstract void addListener(String eventName);

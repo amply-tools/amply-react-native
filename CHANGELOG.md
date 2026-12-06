@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.0
+
+- Configs: built-in defaults. When a config version is marked as the default in Amply, `npx @amplytools/cli bundle` writes the defaults into the app's bundle file, and a config with no published value on the device reads its default — on a first launch before anything has loaded, offline included, and after the config is unpublished. A published value always wins. No code to write.
+- Configs: `configs.defaultsRevision()` returns the revision of the built-in defaults this build carries, or `null` when it carries none.
+- Requires native Amply SDK 0.23.0.
+
 ## 0.23.0
 
 - Configs: `import {configs} from '@amplytools/react-native-amply-sdk'` reads the JSON values published in Amply — `get`, `has`, `getString`, `getNumber`, `getBool`, `keys`, `revision`, `isPreview` (all synchronous, never throwing, "absent" until the first copy lands) and `addListener(keys => …)` returning `{remove()}`.

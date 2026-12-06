@@ -326,6 +326,11 @@ class AmplyModule(reactContext: ReactApplicationContext) :
 
   override fun configsIsPreview(key: String): Boolean = client.configsOrNull()?.isPreview(key) ?: false
 
+  override fun configsDefaultsRevision(): WritableMap = Arguments.createMap().also { map ->
+    // A Double crosses the bridge exactly for any revision below 2^53.
+    client.configsOrNull()?.defaultsRevision?.let { map.putDouble("value", it.toDouble()) }
+  }
+
   override fun addListener(eventName: String) {
     // Required by RN EventEmitter contracts. The native TurboModule infrastructure
     // handles the actual listener bookkeeping through the C++ event emitter.

@@ -182,6 +182,10 @@ namespace facebook::react {
       return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, BooleanKind, "configsIsPreview", @selector(configsIsPreview:), args, count);
     }
 
+    static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_configsDefaultsRevision(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
+      return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, ObjectKind, "configsDefaultsRevision", @selector(configsDefaultsRevision), args, count);
+    }
+
     static facebook::jsi::Value __hostFunction_NativeAmplyModuleSpecJSI_addListener(facebook::jsi::Runtime& rt, TurboModule &turboModule, const facebook::jsi::Value* args, size_t count) {
       return static_cast<ObjCTurboModule&>(turboModule).invokeObjCMethod(rt, VoidKind, "addListener", @selector(addListener:), args, count);
     }
@@ -284,6 +288,9 @@ namespace facebook::react {
         
         
         methodMap_["configsIsPreview"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_configsIsPreview};
+        
+        
+        methodMap_["configsDefaultsRevision"] = MethodMetadata {0, __hostFunction_NativeAmplyModuleSpecJSI_configsDefaultsRevision};
         
         
         methodMap_["addListener"] = MethodMetadata {1, __hostFunction_NativeAmplyModuleSpecJSI_addListener};

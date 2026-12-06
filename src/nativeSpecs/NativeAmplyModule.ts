@@ -321,6 +321,8 @@ export interface Spec extends TurboModule {
   /** `{value: revision}`, or `{}` when the key has none. */
   configsRevision(key: string): JsonMap;
   configsIsPreview(key: string): boolean;
+  /** `{value: revision}` of the built-in config defaults this build carries, or `{}` when none. */
+  configsDefaultsRevision(): JsonMap;
   readonly onSystemEvent: EventEmitter<SystemEventPayload>;
   readonly onDeepLink: EventEmitter<DeepLinkEvent>;
   readonly onCampaignPresent: EventEmitter<CampaignPresentEvent>;

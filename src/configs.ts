@@ -99,14 +99,27 @@ function isPreview(key: string): boolean {
   return readNative(native => native.configsIsPreview(key), false) === true;
 }
 
+/**
+ * The revision of the built-in config defaults this app build carries (`amply bundle` writes
+ * them into the app), or null when it carries none, they could not be read, or before
+ * `initialize`. Fixed for the life of the app process once the SDK is up.
+ *
+ * A key with no published value on this device reads its built-in default: `has` is true,
+ * `revision` is null, `isPreview` is false.
+ */
+function defaultsRevision(): number | null {
+  const value = readNative(native => unwrapValue(native.configsDefaultsRevision()), undefined);
+  return typeof value === 'number' ? value : null;
+}
+
 function changedKeys(event: ConfigsUpdatedEvent | undefined): string[] {
   const raw: unknown = event?.keys;
   return Array.isArray(raw) ? raw.filter((key): key is string => typeof key === 'string') : [];
 }
 
 /**
- * Calls [listener] with the keys whose values changed, every time they do: the cached copy
- * installed at start, a new copy from the network, or a preview. Add it before the first read so
+ * Calls [listener] with the keys whose values changed, every time they do: the built-in defaults
+ * and the cached copy installed at start, a new copy from the network, or a preview. Add it before the first read so
  * no change slips between the two. **Keep the returned handle** — `remove()` stops the calls.
  */
 function addListener(listener: ConfigsListener): ConfigsSubscription {
@@ -140,8 +153,10 @@ function addListener(listener: ConfigsListener): ConfigsSubscription {
 /**
  * The project's configs: named JSON values published in Amply, delivered to every install.
  *
- * Reads are synchronous and never throw: they read the values installed on this device. Until
- * the first copy lands (the cached one at start, then the network one at every session start),
+ * Reads are synchronous and never throw: they read the values installed on this device. At start
+ * the built-in defaults shipped inside the app (if any) and the cached copy from the previous run
+ * are installed; the network copy is fetched at every session start. A published value always
+ * wins over a built-in default; a config deleted in Amply reads as absent. Until something lands,
  * and before `initialize`, every read answers "absent" — null, `false`, or your default. Add a
  * listener to learn when values arrive or change.
  *
@@ -160,5 +175,6 @@ export const configs = {
   keys,
   revision,
   isPreview,
+  defaultsRevision,
   addListener,
 };

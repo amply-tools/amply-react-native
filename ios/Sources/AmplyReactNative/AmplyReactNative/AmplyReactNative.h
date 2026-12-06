@@ -148,6 +148,7 @@ namespace JS {
 - (NSArray<NSString *> *)configsKeys;
 - (NSDictionary *)configsRevision:(NSString *)key;
 - (NSNumber *)configsIsPreview:(NSString *)key;
+- (NSDictionary *)configsDefaultsRevision;
 - (void)addListener:(NSString *)eventName;
 - (void)removeListeners:(double)count;
 

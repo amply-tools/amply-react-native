@@ -1,7 +1,7 @@
 PODS:
   - amplitude-react-native (1.13.0):
     - React-Core
-  - AmplyReactNative (0.23.0):
+  - AmplyReactNative (0.24.0):
     - React-Core
     - React-RCTFabric
     - ReactCommon/turbomodule/core
@@ -2708,7 +2708,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   amplitude-react-native: 456e34c57f8b3f4cc572f7d5e4219077639c5f37
-  AmplyReactNative: 8fcb76377280650a8e717c826b4c0a6d56baf42b
+  AmplyReactNative: 06b26b7c809f65fb67509c08fc1e9f70db32c7e2
   boost: 7e761d76ca2ce687f7cc98e698152abd03a18f90
   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
   fast_float: b32c788ed9c6a8c584d114d0047beda9664e7cc6

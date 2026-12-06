@@ -5,6 +5,7 @@ import {configs} from '@amplytools/react-native-amply-sdk';
 import {Space, Theme} from '../theme';
 import {useSample} from '../SampleProvider';
 import {
+  describeDefaultsRevision,
   describeGet,
   describeTyped,
   parsePaths,
@@ -56,6 +57,12 @@ export function ConfigsCard({
     }
   }, [probes]);
 
+  const defaultsRevision = useMemo(
+    () => configs.defaultsRevision(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [status],
+  );
+
   const previewing = rows.filter(row => row.preview).map(row => row.key);
   const [draftPaths, setDraftPaths] = useState(configPaths);
   useEffect(() => setDraftPaths(configPaths), [configPaths]);
@@ -77,6 +84,9 @@ export function ConfigsCard({
       </View>
       <Mono size={11} color={Theme.tertiaryLabel}>
         {`project revision ${configsProjectRevision ?? '—'}`}
+      </Mono>
+      <Mono size={11} color={defaultsRevision === null ? Theme.tertiaryLabel : Theme.label}>
+        {`defaults rev ${describeDefaultsRevision(defaultsRevision)}`}
       </Mono>
 
       <View testID="amply.inspect.configs.list" style={styles.list}>
@@ -125,6 +135,7 @@ function ConfigRowView({row}: {row: ConfigRow}): React.JSX.Element {
         <Pill text={row.type} colour={Theme.teal} />
         <Pill text={row.revision === null ? 'rev —' : `rev ${row.revision}`} colour={Theme.slate} />
         {row.preview ? <Pill text="PREVIEW" colour={Theme.orange} /> : null}
+        {row.builtIn ? <Pill text="BUILT-IN" colour={Theme.purple} /> : null}
       </View>
       <Mono size={12} numberOfLines={3}>
         {row.json}

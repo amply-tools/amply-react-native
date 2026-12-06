@@ -6,6 +6,11 @@ export type ConfigsReader = Pick<
   'get' | 'has' | 'getString' | 'getNumber' | 'getBool' | 'keys' | 'revision' | 'isPreview'
 >;
 
+/** The `defaults rev` line (SAMPLE_APP_SPEC.md §3.2): the built-in defaults this build carries. */
+export function describeDefaultsRevision(revision: number | null): string {
+  return revision === null ? '— (no built-in defaults)' : String(revision);
+}
+
 /** What a typed getter answered: the value at the path, or the caller's default. */
 export type TypedRead<T> = {kind: 'value'; value: T} | {kind: 'default'};
 
@@ -20,6 +25,11 @@ export type ConfigRow = {
   /** The published revision installed on this device; a preview never changes it. */
   revision: number | null;
   preview: boolean;
+  /**
+   * The value comes from the app's built-in defaults: present, not a preview, and no published
+   * revision — a published value always has one.
+   */
+  builtIn: boolean;
 };
 
 /** One path read through every public getter, the way a host would read it. */
@@ -73,12 +83,15 @@ export function readConfigRows(reader: ConfigsReader): ConfigRow[] {
     const has = reader.has(key);
     const value = reader.get(key);
     const type = configType(has, value);
+    const revision = reader.revision(key);
+    const preview = reader.isPreview(key);
     return {
       key,
       type,
       json: type === 'absent' ? '—' : JSON.stringify(value),
-      revision: reader.revision(key),
-      preview: reader.isPreview(key),
+      revision,
+      preview,
+      builtIn: has && !preview && revision === null,
     };
   });
 }
