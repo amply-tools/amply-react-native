@@ -13,7 +13,7 @@
 
 import PackageDescription
 
-let amplySdkVersion: Version = "0.23.0"
+let amplySdkVersion: Version = "0.23.1"
 
 let package = Package(
     name: "AmplyReactNative",

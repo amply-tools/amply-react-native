@@ -670,10 +670,15 @@ export async function registerGate(
     let subscription: {remove?: () => void} | undefined;
     try {
       subscription = nativeModule.onCampaignPresent((event: CampaignPresentEvent) => {
-      const {url, params, info, mediationId} = event;
-      // The native side routes by baseUrl, but guard here too because every gate shares the
-      // single onCampaignPresent channel.
-      if (baseUrl && url && !url.startsWith(baseUrl)) {
+      const {url, params, info, mediationId, baseUrl: matchedBaseUrl} = event;
+      // Every gate shares the single onCampaignPresent channel. Native has already decided whose
+      // presentation this is, and by its own rules (case, trailing slash, whole path), so its
+      // answer is used; comparing the urls here is only for a native side that does not say.
+      const isMine =
+        typeof matchedBaseUrl === 'string'
+          ? matchedBaseUrl === baseUrl
+          : !(baseUrl && url && !url.startsWith(baseUrl));
+      if (!isMine) {
         return;
       }
 

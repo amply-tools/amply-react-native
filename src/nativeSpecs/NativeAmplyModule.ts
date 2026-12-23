@@ -181,6 +181,8 @@ export type CampaignPresentEvent = {
    */
   info: JsonMap;
   mediationId: string;
+  /** The `baseUrl` of the gate native matched, exactly as it was registered. */
+  baseUrl?: string;
 };
 
 /** Which configs changed: the cached copy installed at start, a new copy from the network, or a preview. */

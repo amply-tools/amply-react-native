@@ -6,6 +6,7 @@ type CampaignPresentEvent = {
   params: Record<string, unknown>;
   info: Record<string, unknown>;
   mediationId: string;
+  baseUrl?: string;
 };
 
 async function flushMicrotasks(): Promise<void> {
@@ -85,6 +86,47 @@ describe('gate registration lifecycle', () => {
     };
     emitters.forEach(emit => emit(event));
   }
+
+  describe('which gate a presentation belongs to', () => {
+    const present = (baseUrl: string | undefined, url: string) =>
+      emitters.forEach(emit =>
+        emit({url, params: {}, info: {}, mediationId: 'm1', ...(baseUrl === undefined ? {} : {baseUrl})}),
+      );
+
+    // Native matches scheme and host without case and ignores a trailing slash. Comparing the raw
+    // strings here dropped such a presentation, and the caller waited out the whole timeout.
+    it('is decided by the gate native matched, not by how the url is written', async () => {
+      const presenter = jest.fn((_p, _i, r: Amply.GateResolution) => r.completed());
+      await Amply.registerGate('MyApp://Ad/', presenter);
+
+      present('MyApp://Ad/', 'myapp://ad?adUnit=main');
+
+      expect(presenter).toHaveBeenCalledTimes(1);
+      expect(mockNativeModule.resolveCampaign).toHaveBeenCalledWith('m1', 'Completed');
+    });
+
+    it('does not reach a gate whose url merely starts the same way', async () => {
+      const ad = jest.fn((_p, _i, r: Amply.GateResolution) => r.completed());
+      const address = jest.fn((_p, _i, r: Amply.GateResolution) => r.dismissed());
+      await Amply.registerGate('myapp://ad', ad);
+      await Amply.registerGate('myapp://address', address);
+
+      present('myapp://address', 'myapp://address?x=1');
+
+      expect(address).toHaveBeenCalledTimes(1);
+      expect(ad).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the url when native does not name the gate', async () => {
+      const presenter = jest.fn((_p, _i, r: Amply.GateResolution) => r.completed());
+      await Amply.registerGate('myapp://ad', presenter);
+
+      present(undefined, 'myapp://ad?adUnit=main');
+      present(undefined, 'other://ad');
+
+      expect(presenter).toHaveBeenCalledTimes(1);
+    });
+  });
 
   describe('a second registration on the same baseUrl (Gq589zwz)', () => {
     it('leaves exactly one live presenter, not two', async () => {

@@ -159,7 +159,7 @@ class AmplyModule(reactContext: ReactApplicationContext) :
             TAG,
             "Emitting gate present to JS mediationId=${payload.mediationId} url=${payload.url}"
           )
-          emitCampaignPresent(payload.mediationId, payload.url, payload.params, payload.info)
+          emitCampaignPresent(payload.mediationId, payload.baseUrl, payload.url, payload.params, payload.info)
         }
       }
       android.util.Log.i(TAG, "Started gate present collection job")
@@ -382,6 +382,7 @@ class AmplyModule(reactContext: ReactApplicationContext) :
 
   private fun emitCampaignPresent(
     mediationId: String,
+    baseUrl: String,
     url: String,
     params: Map<String, Any?>,
     info: Map<String, Any?>,
@@ -391,6 +392,7 @@ class AmplyModule(reactContext: ReactApplicationContext) :
       putMap("params", params.toWritableMap())
       putMap("info", info.toWritableMap())
       putString("mediationId", mediationId)
+      putString("baseUrl", baseUrl)
     }
     // emitOnCampaignPresent comes from NativeAmplyModuleSpec (codegen).
     emitOnCampaignPresent(map)
@@ -467,8 +469,9 @@ class AmplyModule(reactContext: ReactApplicationContext) :
     val backendBaseUrl = if (hasKey("backendBaseUrl")) getString("backendBaseUrl") else null
     val endpoint = if (hasKey("endpoint")) getString("endpoint") else null
     val defaultConfig = if (hasKey("defaultConfig")) getString("defaultConfig") else null
-    val debug = if (hasKey("debug")) getBoolean("debug") else null
-    val logLevel = if (hasKey("logLevel")) LogLevel.fromString(getString("logLevel")) else null
+    // `null` means "not set", the same as leaving the option out: getBoolean throws on it.
+    val debug = if (hasKey("debug") && !isNull("debug")) getBoolean("debug") else null
+    val logLevel = if (hasKey("logLevel") && !isNull("logLevel")) LogLevel.fromString(getString("logLevel")) else null
     // Blank names no language: left out rather than handed to the SDK to be warned about.
     val appLanguage = (if (hasKey("appLanguage")) getString("appLanguage") else null)
       ?.takeIf { it.isNotBlank() }

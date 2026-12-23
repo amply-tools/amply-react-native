@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {EventRecord} from '../nativeSpecs/NativeAmplyModule';
+import {RepeatedEvents} from '../repeatedEvents';
 import {addSystemEventListener} from '../systemEvents';
 
 export type UseAmplySystemEventsOptions = {
@@ -18,7 +19,7 @@ export function useAmplySystemEvents(
 ): UseAmplySystemEventsResult {
   const {maxEntries = 50, dedupe = true, onEvent} = options;
   const [events, setEvents] = useState<EventRecord[]>([]);
-  const seenKeysRef = useRef<Set<string>>(new Set());
+  const repeatedRef = useRef(new RepeatedEvents());
   const handlerRef = useRef<typeof onEvent>(onEvent);
 
   useEffect(() => {
@@ -33,12 +34,8 @@ export function useAmplySystemEvents(
       if (!isMounted) {
         return;
       }
-      if (dedupe) {
-        const key = `${event.name}-${event.timestamp}`;
-        if (seenKeysRef.current.has(key)) {
-          return;
-        }
-        seenKeysRef.current.add(key);
+      if (dedupe && repeatedRef.current.isRepeat(event)) {
+        return;
       }
       handlerRef.current?.(event);
       setEvents(prev => {
@@ -67,7 +64,7 @@ export function useAmplySystemEvents(
   }, [dedupe, maxEntries]);
 
   const reset = useCallback(() => {
-    seenKeysRef.current.clear();
+    repeatedRef.current.clear();
     setEvents([]);
   }, []);
 

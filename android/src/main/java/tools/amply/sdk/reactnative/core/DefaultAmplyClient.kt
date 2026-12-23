@@ -25,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tools.amply.sdk.Amply
 import tools.amply.sdk.actions.AbortPolicy
 import tools.amply.sdk.actions.CampaignPresenter
@@ -43,6 +44,8 @@ import tools.amply.sdk.core.AmplySDKInterface
 import tools.amply.sdk.events.EventInterface
 import tools.amply.sdk.events.SystemEventsListener
 import tools.amply.sdk.core.ListenerToken
+import tools.amply.sdk.session.ActivityState
+import tools.amply.sdk.session.PlatformSessionTracker
 import tools.amply.sdk.logging.LogEntry
 import tools.amply.sdk.logging.LogListener
 
@@ -185,7 +188,7 @@ class DefaultAmplyClient(
   override fun configsOrNull(): AmplyConfigs? = amplyInstance?.configs
 
   override suspend fun track(name: String, properties: Map<String, Any?>?) {
-    val instance = requireInstance()
+    val instance = awaitInstance()
     withContext(Dispatchers.IO) {
       android.util.Log.d("AmplyReactNative", "Tracking event '$name'")
       instance.track(name, properties?.toNonNullMap() ?: emptyMap())
@@ -198,7 +201,7 @@ class DefaultAmplyClient(
     properties: Map<String, Any?>?,
     forwardArraysAsSets: Boolean,
   ) {
-    val instance = requireInstance()
+    val instance = awaitInstance()
     withContext(Dispatchers.IO) {
       android.util.Log.d("AmplyReactNative", "Forwarding event '$name' from '$source'")
       val nonNullProperties = properties?.toNonNullMap() ?: emptyMap()
@@ -215,7 +218,8 @@ class DefaultAmplyClient(
     name: String,
     properties: Map<String, Any?>?,
   ): GateDecision {
-    val instance = amplyInstance
+    // An initialize still running is waited for, briefly; none at all fails open immediately.
+    val instance = withTimeoutOrNull(GATE_INIT_WAIT_MS) { instanceAfterInit() }
     if (instance == null) {
       // Fail open: not initialized yet -> proceed immediately (mirrors KMP row 1).
       android.util.Log.w(
@@ -310,7 +314,7 @@ class DefaultAmplyClient(
   }
 
   override suspend fun getRecentEvents(limit: Int): List<EventEnvelope> {
-    val instance = requireInstance()
+    val instance = awaitInstance()
     return withContext(Dispatchers.IO) {
       val events = instance.getRecentEvents(limit)
       android.util.Log.i(
@@ -342,7 +346,7 @@ class DefaultAmplyClient(
   )
 
   override suspend fun getDataSetSnapshot(type: DataSetType): Map<String, Any?> {
-    val instance = requireInstance()
+    val instance = awaitInstance()
     val nativeType = type.toNativeDataSetType()
     return withContext(Dispatchers.IO) {
       val snapshot = instance.getDataSetSnapshot(nativeType)
@@ -539,7 +543,7 @@ class DefaultAmplyClient(
   }
 
   override suspend fun getCustomProperty(key: String): Any? {
-    val instance = requireInstance()
+    val instance = awaitInstance()
     return withContext(Dispatchers.IO) {
       instance.getCustomProperty(key)
     }
@@ -612,6 +616,15 @@ class DefaultAmplyClient(
     _systemEvents.resetReplayCache()
     _configsUpdates.resetReplayCache()
   }
+
+  /**
+   * The instance, waiting for an `initialize` that is already running: it holds [mutex] until the
+   * instance is published. JS commonly calls `initialize` and `track` back to back without
+   * awaiting, and those first events used to be rejected. Null when nothing is initializing.
+   */
+  private suspend fun instanceAfterInit(): Amply? = amplyInstance ?: mutex.withLock { amplyInstance }
+
+  private suspend fun awaitInstance(): Amply = instanceAfterInit() ?: requireInstance()
 
   private fun requireInstance(): Amply {
     return amplyInstance ?: throw IllegalStateException("Amply has not been initialized yet")
@@ -745,6 +758,10 @@ class DefaultAmplyClient(
         isAccessible = true
       }
       val sessionTracker = trackerField.get(sessionManager)
+      if (sessionTracker is PlatformSessionTracker && !missedStart(sessionTracker)) {
+        sessionPrimed.set(true)
+        return
+      }
       if (sessionTracker is Application.ActivityLifecycleCallbacks) {
         sessionTracker.onActivityCreated(activity, null)
         sessionTracker.onActivityStarted(activity)
@@ -761,6 +778,23 @@ class DefaultAmplyClient(
         "Unable to prime Amply session tracker: ${error.message}"
       )
     }
+  }
+
+  /**
+   * Whether [tracker] is unaware of the activity on screen, which is the only case to prime it.
+   *
+   * The tracker lives as long as the process, this client only as long as the JS runtime. After a
+   * reload the tracker has already counted the activity; feeding it the same start again left the
+   * count at one for good, so leaving the app never ended the session. An activity it last saw
+   * stopped is in the background: its next start reaches the tracker by itself.
+   */
+  private fun missedStart(tracker: PlatformSessionTracker): Boolean {
+    val last = tracker.asActivityObservable().value ?: return true
+    if (last.first == ActivityState.STOPPED || last.first == ActivityState.DESTROYED) return false
+    val started = PlatformSessionTracker::class.java.getDeclaredField("startedActivitiesCount").apply {
+      isAccessible = true
+    }
+    return started.getInt(tracker) == 0
   }
 
   /**
@@ -819,6 +853,7 @@ class DefaultAmplyClient(
       val payload = CampaignPresentPayload(
         sequenceId = campaignPresentSequence.incrementAndGet(),
         mediationId = mediationId,
+        baseUrl = baseUrl,
         url = url,
         params = params.mapValues { it.value },
         info = info.mapValues { it.value },
@@ -885,5 +920,8 @@ class DefaultAmplyClient(
   private companion object {
     // Fallback when JS passes timeoutMs = 0 (i.e. "use a sensible default").
     const val DEFAULT_GATE_TIMEOUT_MS = 30_000L
+
+    /** How long a gated call waits for an `initialize` in progress before it fails open. */
+    const val GATE_INIT_WAIT_MS = 2_000L
   }
 }

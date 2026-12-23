@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.24.1
+
+- Android: after a JavaScript reload (an over-the-air update included) a session no longer stays open until the process ends. Leaving the app ends it, as it did before the reload.
+- Android: `track`, `forwardEvent`, `trackGated` and the read calls made while `initialize` is still running wait for it instead of being rejected (a gated call waits up to 2 seconds).
+- Android: `debug: null` no longer makes `initialize` reject, and `logLevel: null` no longer switches off the logs `debug: true` asks for.
+- Gates: a presentation is routed to the gate the native SDK matched. A gate registered with other letter case or a trailing slash (`MyApp://ad/`) used to miss its presentation, and the call waited for the whole timeout; a gate `myapp://ad` was also shown presentations of `myapp://address`.
+- iOS: `getRecentEvents` returns `type` as `custom` / `system`, like Android and the TypeScript type. It used to return `CUSTOM` / `SYSTEM`; update the comparison if your iOS code relied on that.
+- Native SDK 0.23.1: uploads no longer stop after a `NaN` value, slow networks get more time, the real app version is recorded, and a minified Android app no longer fails to initialize with `Field preferences_ ... not found`.
+- `useAmplySystemEvents`: different events with the same name in the same millisecond are all delivered.
+
 ## 0.24.0
 
 - Configs: built-in defaults. When a config version is marked as the default in Amply, `npx @amplytools/cli bundle` writes the defaults into the app's bundle file, and a config with no published value on the device reads its default — on a first launch before anything has loaded, offline included, and after the config is unpublished. A published value always wins. No code to write.

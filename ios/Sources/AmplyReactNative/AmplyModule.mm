@@ -729,7 +729,7 @@ static NSDictionary *AmplyGateDecisionToMap(ASDKGateDecision *decision) {
       NSMutableDictionary *eventDict = [NSMutableDictionary dictionary];
       eventDict[@"name"] = event.name;
       eventDict[@"timestamp"] = @(event.timestamp);
-      eventDict[@"type"] = event.type.name;
+      eventDict[@"type"] = event.type.name.lowercaseString;
       eventDict[@"properties"] = AmplyJSDictionaryFromNative(event.properties);
       [result addObject:eventDict];
     }
@@ -1628,7 +1628,9 @@ static NSArray<NSString *> *AmplyStringItemsFromArray(id raw) {
     @"url": url,
     @"params": AmplyJSDictionaryFromNative(params),
     @"info": AmplyJSDictionaryFromNative(info),
-    @"mediationId": mediationId
+    @"mediationId": mediationId,
+    // The gate this belongs to, spelled as it was registered; JS routes by it.
+    @"baseUrl": self.baseUrl ?: @""
   };
 
   [module emitGatePresent:payload];

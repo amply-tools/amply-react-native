@@ -12,6 +12,8 @@ package tools.amply.sdk.reactnative.model
 data class CampaignPresentPayload(
   val sequenceId: Long,
   val mediationId: String,
+  /** The gate this belongs to, spelled as it was registered; JS routes by it. */
+  val baseUrl: String,
   val url: String,
   val params: Map<String, Any?>,
   val info: Map<String, Any?>,
