@@ -91,6 +91,12 @@ interface AmplyClient {
    */
   suspend fun getLastCampaignTouch(withinMs: Long): CampaignTouchPayload?
 
+  /**
+   * The SDK's `getDeviceId()`: the persisted device id. Null before initialisation, while storage
+   * is off, and when the SDK cannot read or create it.
+   */
+  suspend fun getDeviceId(): String?
+
   suspend fun getDataSetSnapshot(type: DataSetType): Map<String, Any?>
 
   fun registerDeepLinkListener()

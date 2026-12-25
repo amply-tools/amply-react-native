@@ -782,6 +782,45 @@ export async function getLastCampaignTouch(withinMs: number): Promise<CampaignTo
   }
 }
 
+/**
+ * The Amply device id: the identifier the SDK sends with this device's sessions, persisted
+ * across launches. Resolves `null` before {@link initialize}, while the SDK's storage is off, and
+ * if the native call fails — it never rejects, so a paywall flow is never broken by it.
+ *
+ * Pass it to a third-party system that has to be matched with this device's Amply data, for
+ * example as a RevenueCat subscriber attribute:
+ *
+ * ```ts
+ * const deviceId = await Amply.getDeviceId();
+ * if (deviceId) {
+ *   Purchases.setAttributes({amply_device_id: deviceId});
+ * }
+ * ```
+ */
+export async function getDeviceId(): Promise<string | null> {
+  try {
+    // Before initialisation there is no id to give; asking native would only be a second way to say null.
+    // Inside the try: an unlinked module makes getNativeModule() throw, and this must still resolve null.
+    if (!getNativeModule().isInitialized()) {
+      return null;
+    }
+    const deviceId = await getNativeModule().getDeviceId();
+    if (deviceId == null) {
+      return null;
+    }
+    if (typeof deviceId !== 'string' || deviceId === '') {
+      console.warn('[Amply] getDeviceId: native returned a value that is not an id; resolving null', deviceId);
+      return null;
+    }
+    return deviceId;
+  } catch (error) {
+    // The SDK answers null for every state it can be in; a rejection here is the bridge itself
+    // failing, and an attribute lookup must never break the flow that asked.
+    console.warn('[Amply] getDeviceId failed; resolving null', error);
+    return null;
+  }
+}
+
 export async function getDataSetSnapshot(type: DataSetType): Promise<DataSetSnapshot> {
   return getNativeModule().getDataSetSnapshot(type);
 }
@@ -992,6 +1031,7 @@ export default {
   registerGate,
   getRecentEvents,
   getLastCampaignTouch,
+  getDeviceId,
   getDataSetSnapshot,
   addDeepLinkListener,
   addSystemEventListener,

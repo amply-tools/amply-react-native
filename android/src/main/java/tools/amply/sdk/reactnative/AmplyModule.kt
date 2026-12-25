@@ -194,6 +194,17 @@ class AmplyModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun getDeviceId(promise: Promise) {
+    scope.launch {
+      try {
+        promise.resolve(client.getDeviceId())
+      } catch (throwable: Throwable) {
+        // JS maps this rejection to null. A cancellation is rejected too, never resolved as a value.
+        promise.reject(DEVICE_ID_ERROR, throwable)
+      }
+    }
+  }
+
   override fun getDataSetSnapshot(type: ReadableMap, promise: Promise) {
     val datasetType = try {
       type.toDataSetType()
@@ -663,6 +674,7 @@ class AmplyModule(reactContext: ReactApplicationContext) :
     private const val TRACK_ERROR = "AMP_TRACK_FAILED"
     private const val EVENTS_ERROR = "AMP_EVENTS_FAILED"
     private const val CAMPAIGN_TOUCH_ERROR = "AMP_CAMPAIGN_TOUCH_FAILED"
+    private const val DEVICE_ID_ERROR = "AMP_DEVICE_ID_FAILED"
     private const val DATASET_ERROR = "AMP_DATASET_FAILED"
     private const val CUSTOM_PROP_ERROR = "AMP_CUSTOM_PROP_FAILED"
 

@@ -95,6 +95,10 @@ public abstract class NativeAmplyModuleSpec extends ReactContextBaseJavaModule i
 
   @ReactMethod
   @DoNotStrip
+  public abstract void getDeviceId(Promise promise);
+
+  @ReactMethod
+  @DoNotStrip
   public abstract void getDataSetSnapshot(ReadableMap type, Promise promise);
 
   @ReactMethod

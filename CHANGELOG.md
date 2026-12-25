@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.0
+
+- `getDeviceId()` returns the id Amply knows this device by, or `null` before `initialize`, while the SDK's storage is off, or if the native call fails. It never rejects. Pass it to a service that has to be matched with Amply data, for example as a RevenueCat subscriber attribute: `Purchases.setAttributes({amply_device_id: deviceId})`.
+- Requires native Amply SDK 0.24.0.
+
 ## 0.24.1
 
 - Android: after a JavaScript reload (an over-the-air update included) a session no longer stays open until the process ends. Leaving the app ends it, as it did before the reload.

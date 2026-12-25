@@ -333,6 +333,12 @@ class DefaultAmplyClient(
     }
   }
 
+  override suspend fun getDeviceId(): String? {
+    // Not requireInstance(): "not initialised" is an answer here (null), as it is in the SDK.
+    val instance = amplyInstance ?: return null
+    return withContext(Dispatchers.IO) { instance.getDeviceId() }
+  }
+
   private fun CampaignTouch.toPayload(): CampaignTouchPayload = CampaignTouchPayload(
     campaignId = campaignId,
     campaignName = campaignName,

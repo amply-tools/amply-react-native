@@ -37,6 +37,7 @@ __setNativeModule({
   unregisterGate: () => {},
   getRecentEvents: () => Promise.resolve([]),
   getLastCampaignTouch: () => Promise.resolve(null),
+  getDeviceId: () => Promise.resolve(null),
   getDataSetSnapshot: () => Promise.resolve({}),
   registerDeepLinkListener: () => {},
   setUserId: () => {},

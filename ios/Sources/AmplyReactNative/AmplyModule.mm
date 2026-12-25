@@ -788,6 +788,33 @@ static NSString *AmplyCampaignTouchKindToString(ASDKCampaignTouchKind *kind) {
   }];
 }
 
+- (void)getDeviceId:(RCTPromiseResolveBlock)resolve
+            reject:(RCTPromiseRejectBlock)reject
+{
+  // Resolves null for every failure, never rejects: the SDK's contract for this query is "null
+  // when there is no id", and a missing id must not break the flow that asked for it.
+  if (!self.amplyInstance) {
+    if (resolve) {
+      resolve([NSNull null]);
+    }
+    return;
+  }
+
+  [self.amplyInstance getDeviceIdWithCompletionHandler:^(NSString *deviceId, NSError *error) {
+    if (error) {
+      RCTLogError(@"[AmplyReactNative] Failed to get device id: %@", error.localizedDescription);
+      if (resolve) {
+        resolve([NSNull null]);
+      }
+      return;
+    }
+    if (!resolve) {
+      return;
+    }
+    resolve(deviceId ?: [NSNull null]);
+  }];
+}
+
 // Parses an array of `{name, value}` dicts into native EventParam objects.
 //
 // Bad-shape entries (non-dict, missing/non-string name) are silently dropped — this

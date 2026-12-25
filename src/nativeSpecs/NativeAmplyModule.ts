@@ -246,6 +246,12 @@ export interface Spec extends TurboModule {
    * `withinMs` is clamped natively to [0, 30 days].
    */
   getLastCampaignTouch(withinMs: number): Promise<CampaignTouchPayload | null>;
+  /**
+   * The SDK's persisted device id, created on first use. Null before initialisation, while the
+   * SDK's storage is off, or when the SDK cannot read or create it — this resolves null rather
+   * than rejecting.
+   */
+  getDeviceId(): Promise<string | null>;
   getDataSetSnapshot(type: DataSetType): Promise<DataSetSnapshot>;
   registerDeepLinkListener(): void;
   /**

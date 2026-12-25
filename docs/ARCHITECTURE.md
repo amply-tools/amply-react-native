@@ -151,6 +151,7 @@ export interface Spec extends TurboModule {
   track(payload: TrackEventPayload): Promise<void>;
   getRecentEvents(limit: number): Promise<EventRecord[]>;
   getLastCampaignTouch(withinMs: number): Promise<CampaignTouchPayload | null>;
+  getDeviceId(): Promise<string | null>;
   getDataSetSnapshot(type: DataSetType): Promise<DataSetSnapshot>;
   setUserId(userId: string | null): void;
   setAppLanguage(tag: string | null): void;
